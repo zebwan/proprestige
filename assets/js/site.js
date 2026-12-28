@@ -61,20 +61,10 @@ function initHeader(){
  m.inert=true;b.addEventListener('click',()=>set(!open));addEventListener('keydown',e=>{if(e.key==='Escape')set(false)});W.__menu=set;
  if(FINE&&!RM){const qx=gsap.quickTo(gh,'x',{duration:.85,ease:'power3'}),qy=gsap.quickTo(gh,'y',{duration:.85,ease:'power3'});addEventListener('mousemove',e=>{if(!open)return;qx(-120*(e.clientX/innerWidth-.5));qy(-120*(e.clientY/vh-.5))})}
 }
-/* gate and page changes */
-function initGate(done){
- const fade=$('.fade'),first=H.classList.contains('first');
- const go=()=>{W.__header();done()};
- if(!first){const inst=store.get('pp-next');store.del('pp-next');gsap.to(fade,{opacity:0,duration:inst?0:isD()?.6:.3,ease:'power1.inOut'});go();return}
- gsap.set(fade,{opacity:0});lenis.stop();
- const g=$('.gate'),p=$('p',g),bar=$('.bar i',g),en=$('.enter',g);
- p.innerHTML=p.textContent.trim().split(/\s+/).map(w=>`<span>${w}</span> `).join('');const ws=$$('span',p);let at=.4;
- const tl=gsap.timeline();ws.forEach(w=>{tl.fromTo(w,{autoAlpha:0,y:12,filter:'blur(.8rem)'},{autoAlpha:1,y:0,filter:'blur(0rem)',duration:RM?.01:.65,ease:'power3.out'},at);at+=.11+(/,$/.test(w.textContent)?.25:/\.$/.test(w.textContent)?.42:0)});
- gsap.to(bar,{scaleX:.92,duration:at+.5,ease:'power1.inOut'});
- const ready=Promise.all([new Promise(r=>tl.eventCallback('onComplete',r)),Promise.race([W.__film||Promise.resolve(),new Promise(r=>setTimeout(r,7000))])]);
- ready.then(()=>{gsap.timeline().to(bar,{scaleX:1,duration:.4,ease:'power2.out'}).to($('.bar',g),{autoAlpha:0,duration:.3}).fromTo(en,{autoAlpha:0,y:24},{autoAlpha:1,y:0,duration:.75,ease:'power3.out'})});
- let out=false;const leave=()=>{if(out)return;out=true;store.set('pp-seen','1');gsap.timeline({onComplete:()=>{H.classList.remove('first');lenis.start()}}).to(ws,{autoAlpha:0,y:-12,filter:'blur(.6rem)',duration:.4,stagger:.03,ease:'power2.in'}).to(en,{autoAlpha:0,duration:.3},0).to(g,{autoAlpha:0,duration:.8,ease:'power2.inOut'},'>-.1').add(go,'<.1')};
- en.addEventListener('click',leave);en.addEventListener('focus',()=>{});
+/* page changes: the page opens straight away, no welcome screen */
+function initOpen(done){
+ const inst=store.get('pp-next');store.del('pp-next');
+ Promise.race([W.__f0||Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(()=>{gsap.to($('.fade'),{opacity:0,duration:inst?0:isD()?.6:.3,ease:'power1.inOut'});W.__header();done()});
 }
 function initLinks(){
  addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||a.target==='_blank'||a.hasAttribute('data-next'))return;const u=new URL(a.href);if(u.origin!==location.origin||!/^(https?|file):$/.test(u.protocol))return;
@@ -90,7 +80,7 @@ function initFilm(){
  const size=()=>{const r=Math.min(devicePixelRatio||1,innerWidth<700?2:1.5);c.width=innerWidth*r;c.height=innerHeight*r;drawn=-1;draw()};
  const draw=()=>{let i=Math.round(cur);while(i>0&&!(im[i]&&im[i].ok))i--;const f=im[i];if(!f||!f.ok||drawn===i)return;drawn=i;const s=Math.max(c.width/f.naturalWidth,c.height/f.naturalHeight),w=f.naturalWidth*s,h=f.naturalHeight*s;x.drawImage(f,(c.width-w)/2,(c.height-h)/2,w,h)};
  const load=i=>new Promise(r=>{const m=new Image;m.onload=()=>{m.ok=true;if(i===0||i<=cur)draw();r()};m.onerror=r;m.src=dir+String(i).padStart(3,'0')+'.webp';im[i]=m});
- W.__film=load(0).then(async()=>{const q=[];for(let s=8;s>=1;s/=2)for(let i=0;i<N;i+=s)if(!im[i]&&!q.includes(i))q.push(i);const first=q.splice(0,Math.ceil(N/4));await Promise.all(first.map(load));(async()=>{while(q.length)await Promise.all(q.splice(0,8).map(load));drawn=-1;draw()})()});
+ W.__f0=load(0);W.__film=W.__f0.then(async()=>{const q=[];for(let s=8;s>=1;s/=2)for(let i=0;i<N;i+=s)if(!im[i]&&!q.includes(i))q.push(i);const first=q.splice(0,Math.ceil(N/4));await Promise.all(first.map(load));(async()=>{while(q.length)await Promise.all(q.splice(0,8).map(load));drawn=-1;draw()})()});
  onSize.push(size);size();return p=>{cur=p*(N-1);draw()}
 }
 function initHome(){
@@ -243,7 +233,7 @@ function initLost(){const n=$('.nf');if(!n)return;const c=$('canvas',n),x=c.getC
 addEventListener('DOMContentLoaded',()=>{});
 function start(){initLoop();initHome();initPar();initBands();initDetail();initRental();initContact();initFooter();initHeader();initLinks();initForms();initLost();
  const f=()=>{initHeads();ScrollTrigger.refresh();H.classList.add('ready-page')};
- Promise.resolve().then(()=>{const first=H.classList.contains('first');if(!first)f();initGate(()=>{if(first)f();W.__heroIn&&W.__heroIn()})});
+ Promise.resolve().then(()=>{f();initOpen(()=>{W.__heroIn&&W.__heroIn()})});
  const ld=()=>{ScrollTrigger.refresh();onScroll.forEach(k=>k(scrollY))};D.readyState==='complete'?ld():addEventListener('load',ld)}
 (D.fonts?Promise.race([Promise.all([D.fonts.load('400 20px Forum'),D.fonts.load('300 20px Montserrat'),D.fonts.load('italic 300 20px Cormorant')]),new Promise(r=>setTimeout(r,2500))]).then(()=>Promise.race([D.fonts.ready,new Promise(r=>setTimeout(r,800))])).catch(()=>{}):Promise.resolve()).then(start);
 })();
