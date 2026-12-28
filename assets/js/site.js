@@ -18,7 +18,7 @@ $$('[data-roll]').forEach(e=>{const t=e.textContent.trim();e.classList.add('roll
 const INK=getComputedStyle(H).getPropertyValue('--ink').trim()||'#F2F1ED';
 class Head{
  constructor(el){this.el=el;this.mode=el.dataset.h||'play';this.f=-16;this.build()}
- build(){if(this.sp)this.sp.revert();this.sp=new SplitText(this.el,{type:'lines,words,chars',linesClass:'ln',charsClass:'ch',aria:'auto'});this.lines=this.sp.lines.map(l=>{const L=l.getBoundingClientRect();return{l,w:L.width,ch:$$('.ch',l).map(c=>({c,x:c.getBoundingClientRect().left-L.left}))}});this.n=this.sp.chars.length;this.el.classList.add('ready')}
+ build(){if(this.sp)this.sp.revert();this.sp=new SplitText(this.el,{type:'lines,words,chars',linesClass:'ln',charsClass:'ch',aria:'auto'});this.sp.lines.forEach(l=>{if(l.scrollWidth>this.el.clientWidth+l.offsetHeight*.25)l.style.whiteSpace='normal'});this.lines=this.sp.lines.map(l=>{const L=l.getBoundingClientRect();return{l,w:L.width,ch:$$('.ch',l).map(c=>({c,x:c.getBoundingClientRect().left-L.left}))}});this.n=this.sp.chars.length;this.el.classList.add('ready')}
  paint(i,f){const o=this.lines[i];if(!o)return;const p=o.w*f/100,b=o.w*.16;for(const k of o.ch){const q=p-k.x;if(f>=110){k.c.style.backgroundImage='none';k.c.style.color=INK}else{k.c.style.color='transparent';k.c.style.backgroundImage=`linear-gradient(97deg,${INK} ${(q-b).toFixed(1)}px,var(--gold) ${q.toFixed(1)}px,rgb(242 241 237/.18) ${(q+b*.6).toFixed(1)}px)`}}}
  all(f){this.lines.forEach((_,i)=>this.paint(i,f))}
  reset(){this.tl&&this.tl.kill();gsap.set(this.sp.chars,{yPercent:120});this.all(-16);this.played=false}
